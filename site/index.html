@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NPS Preditivo · Identificação de detratores (Tech Challenge FIAP)</title>
+  <meta name="description" content="Modelo que aponta clientes detratores antes da pesquisa de NPS, a partir de dados de pedido, logística e atendimento." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233b82f6'/><path d='M8 22l5-6 4 3 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <p class="eyebrow">Tech Challenge 1 · Pós Tech FIAP AI Scientist</p>
+        <h1>NPS Preditivo: achar o detrator antes da pesquisa</h1>
+        <p class="lead">Dados operacionais de 2.500 pedidos (entrega, atendimento, valor e histórico do cliente) viram um classificador que aponta quem tende a dar nota de 0 a 6 no NPS, para a empresa agir antes que a insatisfação vire perda.</p>
+        <div class="badges">
+          <span class="badge">Python</span><span class="badge">pandas</span><span class="badge">scikit-learn</span>
+          <span class="badge">XGBoost</span><span class="badge">LightGBM</span><span class="badge">MLflow</span><span class="badge">CRISP-DM</span>
+        </div>
+      </div>
+      <a class="btn" href="https://github.com/Wanderluzter/techchallenge1" target="_blank" rel="noopener noreferrer">Código no GitHub ↗</a>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Seções">
+      <button class="tab" role="tab" id="t-res" aria-controls="resultado">Resultado</button>
+      <button class="tab" role="tab" id="t-dados" aria-controls="dados">Dados</button>
+      <button class="tab" role="tab" id="t-fatores" aria-controls="fatores">O que pesa</button>
+      <button class="tab" role="tab" id="t-deploy" aria-controls="deploy">Deploy</button>
+    </nav>
+
+    <section class="panel" id="resultado" role="tabpanel" aria-labelledby="t-res">
+      <div class="grid g4">
+        <div class="card stat"><div class="k">Recall de detratores</div><div class="v">97,0%</div><div class="d">359 de 370 no teste</div></div>
+        <div class="card stat"><div class="k">Precisão</div><div class="v">85,9%</div><div class="d">dos apontados, quantos eram detratores</div></div>
+        <div class="card stat"><div class="k">F1 detratores</div><div class="v">0,91</div><div class="d">equilíbrio entre os dois</div></div>
+        <div class="card stat"><div class="k">Acurácia geral</div><div class="v">0,81</div><div class="d">3 classes, 500 clientes no teste</div></div>
+      </div>
+
+      <div class="section grid g2">
+        <div class="card">
+          <h2>Matriz de confusão</h2>
+          <p>Random Forest com <code>class_weight="balanced"</code>, no conjunto de teste (20%, estratificado). Clique numa célula.</p>
+          <div class="table-wrap" style="margin-top:12px">
+            <table id="matriz" aria-label="Matriz de confusão">
+              <thead><tr><th>Real ↓ · Previsto →</th><th class="num">Detrator</th><th class="num">Neutro</th><th class="num">Promotor</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="matriz-leitura" class="small" style="margin-top:12px"></p>
+        </div>
+        <div class="card">
+          <h2>Por que o recall manda aqui</h2>
+          <p>Deixar passar um detrator custa mais do que olhar um cliente a mais: quem não é abordado pode não voltar e ainda falar mal da marca. Por isso o modelo foi escolhido pelo <b>recall da classe detrator</b>, aceitando alguns falsos positivos.</p>
+          <p>Cinco algoritmos foram comparados com o mesmo split: Random Forest, LightGBM, XGBoost (com pesos de amostra), regressão logística e árvore de decisão, todos com peso para as classes minoritárias. O Random Forest ficou no topo, sem precisar de SMOTE, o que deixa o pipeline simples e sem risco de vazamento.</p>
+          <div class="table-wrap" style="margin-top:12px">
+            <table>
+              <thead><tr><th>Classe</th><th class="num">Precisão</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Casos</th></tr></thead>
+              <tbody>
+                <tr class="hl"><td>Detrator (0 a 6)</td><td class="num">0,86</td><td class="num">0,97</td><td class="num">0,91</td><td class="num">370</td></tr>
+                <tr><td>Neutro (7 e 8)</td><td class="num">0,60</td><td class="num">0,41</td><td class="num">0,49</td><td class="num">108</td></tr>
+                <tr><td>Promotor (9 e 10)</td><td class="num">0,44</td><td class="num">0,18</td><td class="num">0,26</td><td class="num">22</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="section card flat">
+        <h3>Próximos passos registrados no notebook</h3>
+        <ul class="dots">
+          <li>Ajustar o threshold de decisão para subir ainda mais o recall.</li>
+          <li>SHAP para explicar cada cliente apontado.</li>
+          <li>Scoring periódico dos clientes (o script de deploy já faz o lote).</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel" id="dados" role="tabpanel" aria-labelledby="t-dados" hidden>
+      <div class="grid g3">
+        <div class="card stat"><div class="k">Pedidos</div><div class="v">2.500</div><div class="d">19 colunas, sem nulos nem duplicados</div></div>
+        <div class="card stat"><div class="k">Detratores</div><div class="v">74,0%</div><div class="d">1.851 clientes</div></div>
+        <div class="card stat"><div class="k">Promotores</div><div class="v">4,4%</div><div class="d">110 clientes: classe rara</div></div>
+      </div>
+      <div class="section grid g2">
+        <figure class="card" style="margin:0">
+          <div class="figure"><img src="img/distribuicao-nps.png" alt="Histograma das notas de NPS com as faixas de detrator, neutro e promotor" loading="lazy" /></div>
+          <figcaption class="figcap">Distribuição da nota de NPS com as três faixas.</figcaption>
+        </figure>
+        <figure class="card" style="margin:0">
+          <div class="figure"><img src="img/classes.png" alt="Barras com a contagem de detratores, neutros e promotores" loading="lazy" /></div>
+          <figcaption class="figcap">Classes desbalanceadas: por isso os pesos por classe no treino.</figcaption>
+        </figure>
+      </div>
+      <div class="section card">
+        <h3>Variáveis usadas</h3>
+        <div class="grid g3 small" id="dicionario" style="margin-top:10px"></div>
+        <p class="small muted" style="margin-top:12px">Os identificadores de cliente e pedido saem antes do treino, e a região vira colunas binárias. A base foi fornecida pela FIAP para o desafio e não fica no repositório.</p>
+      </div>
+      <figure class="section card" style="margin-left:0;margin-right:0">
+        <div class="figure"><img src="img/correlacao.png" alt="Matriz de correlação entre as variáveis" loading="lazy" /></div>
+        <figcaption class="figcap">Matriz de correlação das variáveis, saída do notebook.</figcaption>
+      </figure>
+    </section>
+
+    <section class="panel" id="fatores" role="tabpanel" aria-labelledby="t-fatores" hidden>
+      <div class="grid g2">
+        <figure class="card" style="margin:0">
+          <div class="figure"><img src="img/importancia.png" alt="Importância das variáveis no Random Forest" loading="lazy" /></div>
+          <figcaption class="figcap">Importância das variáveis no Random Forest, saída do notebook.</figcaption>
+        </figure>
+        <div class="card">
+          <h2>Leitura para o negócio</h2>
+          <ul class="clean">
+            <li><b>Recompra em 30 dias</b> é de longe a variável em que o modelo mais se apoia.</li>
+            <li><b>CSAT interno</b> e <b>número de reclamações</b> vêm em seguida: sinais do atendimento que já existem antes da pesquisa de NPS.</li>
+            <li><b>Dias de atraso na entrega</b> é o fator logístico mais importante, à frente de desconto, frete e valor do pedido.</li>
+            <li><b>Região</b> quase não pesa no modelo.</li>
+          </ul>
+          <p class="small muted" style="margin-top:12px">Importância de variável mostra onde o modelo se apoia, não causa e efeito. As ações sugeridas para logística e atendimento partem daqui e precisam de teste.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="deploy" role="tabpanel" aria-labelledby="t-deploy" hidden>
+      <div class="grid g2">
+        <div class="card">
+          <h2>Treino, registro e scoring em lote</h2>
+          <p>O script <code>deploy_detratores_nps.py</code> treina o modelo escolhido, registra métricas e artefatos no MLflow, publica no Model Registry como <code>detratores_nps_rf</code> e pontua novos clientes a partir de um CSV.</p>
+          <pre>python deploy_detratores_nps.py --mode train
+python deploy_detratores_nps.py --mode score --input novos_clientes.csv</pre>
+        </div>
+        <div class="card">
+          <h3>O que sai do scoring</h3>
+          <ul class="clean">
+            <li><b>pred_class</b>: detrator, neutro ou promotor.</li>
+            <li><b>prob_detractor</b>: probabilidade de ser detrator, para ordenar a fila de contato.</li>
+            <li><b>is_detractor</b>: 1 quando a classe prevista é detrator.</li>
+          </ul>
+          <p class="small muted" style="margin-top:12px">Métricas registradas no MLflow: recall, precisão e F1 de detratores, acurácia e quantos detratores ficaram de fora.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Tech Challenge da Fase 1 · Pós Tech FIAP AI Scientist</span>
+      <span>Números e gráficos tirados das saídas do notebook do repositório</span>
+    </footer>
+  </div>
+  <script src="assets/tabs.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
